@@ -18,6 +18,7 @@ import {
   getAgent,
   insertMessage,
   linkRunActions,
+  listAgents,
   listAudit,
   listProposals,
   MAX_CARDS_PER_RUN,
@@ -922,6 +923,88 @@ describe("an agent changes its own settings (request_settings_change)", () => {
       },
     ]);
     expect(await skillsOf(f)).toEqual(["excel"]);
+  });
+
+  test("an authorized request renames the same agent in the directory and in new mentions", async () => {
+    f = await setup({ rightHand: true });
+    const ctx = await devRun(f, f.owner.id, "muda seu handle para @revisor");
+    const out = await ask(f, ctx, { handle: "@revisor", reason: "A pessoa pediu a troca do meu handle" });
+    expect(out.content).toContain("Done: it is in effect");
+    expect(await listAgents(f.db, f.owner.id, f.org.id)).toContainEqual(
+      expect.objectContaining({ id: f.agent.id, handle: "revisor", previousHandles: ["dev"] }),
+    );
+
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, ctx.runId));
+    const trigger = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@revisor pode revisar?",
+    });
+    const runs = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, trigger.id));
+    expect(runs).toContainEqual(expect.objectContaining({ agentId: f.agent.id }));
+  });
+
+  test("self-rename requires effective management permission and cannot target another agent", async () => {
+    f = await setup({ rightHand: true });
+    const lodi = await lodiOf(f);
+    const bia = await addMember(f.db, f.org.id, "member", "Bia Rocha");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { ownerUserId: bia.id });
+    const denied = await devRun(f, bia.id, "muda seu handle para @revisor");
+    expect(await ask(f, denied, { handle: "revisor", reason: "Pediu" })).toMatchObject({ isError: true });
+
+    const allowed = await devRun(f, f.owner.id, "muda o handle da Lodi");
+    const other = await ask(f, allowed, { agent: lodi.handle, handle: "revisor", reason: "Pediu" });
+    expect(other.content).toContain("input.agent: not allowed");
+    expect(await ask(f, allowed, { handle: "revisor", reason: `Renomear @${lodi.handle}` })).toMatchObject({
+      isError: true,
+    });
+    expect(await f.db.select().from(schema.contextProposals)).toEqual([]);
+    expect((await getAgent(f.db, f.org.id, f.agent.id))?.handle).toBe("dev");
+    expect((await getAgent(f.db, f.org.id, lodi.id))?.handle).toBe(lodi.handle);
+  });
+
+  test("invalid and occupied handles leave both the handle and proposal list unchanged", async () => {
+    f = await setup({ rightHand: true });
+    const lodi = await lodiOf(f);
+    const ctx = await devRun(f, f.owner.id, "muda seu handle");
+    for (const [handle, message] of [
+      ["nome com espaço", "handle must be 2–32 characters"],
+      ["deadbeef-cafe-abcd", "can't look like an id"],
+      [lodi.handle, "is taken"],
+    ] as const) {
+      const out = await ask(f, ctx, { handle, reason: "Trocar meu handle" });
+      expect(out).toMatchObject({ isError: true });
+      expect(out.content).toContain(message);
+    }
+    expect(await f.db.select().from(schema.contextProposals)).toEqual([]);
+    expect((await getAgent(f.db, f.org.id, f.agent.id))?.handle).toBe("dev");
+  });
+
+  test("a pending self-rename waits for approval and checks permission again at the click", async () => {
+    f = await setup({ rightHand: true });
+    const bia = await addMember(f.db, f.org.id, "member", "Bia Rocha");
+    const managers = await createRole(f.db, f.owner.id, f.org.id, {
+      name: "Gestores dos agentes",
+      permissions: ["manage_agents"],
+    });
+    await setMemberRoles(f.db, f.owner.id, f.org.id, bia.id, [managers.id]);
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: bia.id });
+    await updateAgent(f.db, f.owner.id, f.org.id, f.agent.id, { approvalsLevel: "always" });
+    const ctx = await devRun(f, bia.id, "muda seu handle para @revisor");
+    const out = await ask(f, ctx, { handle: "revisor", reason: "Pediu" });
+    expect(out.content).toContain("Not changed yet");
+    const { rows } = await cardRows(f, bia.id);
+    expect(rows).toMatchObject([{ status: "rejected", applicable: true, agentId: f.agent.id }]);
+    const id = rows[0]?.id ?? "";
+    expect((await getAgent(f.db, f.org.id, f.agent.id))?.handle).toBe("dev");
+
+    await setMemberRoles(f.db, f.owner.id, f.org.id, bia.id, []);
+    const deps = { pubsub: f.pubsub };
+    await expect(decideProposal(f.db, bia.id, f.org.id, id, "accept", deps)).rejects.toThrow(/can decide/);
+    expect((await getAgent(f.db, f.org.id, f.agent.id))?.handle).toBe("dev");
+
+    await setMemberRoles(f.db, f.owner.id, f.org.id, bia.id, [managers.id]);
+    expect(await decideProposal(f.db, bia.id, f.org.id, id, "accept", deps)).toMatchObject({ status: "accepted" });
+    expect((await getAgent(f.db, f.org.id, f.agent.id))?.handle).toBe("revisor");
   });
 
   test("when it asks before acting, said in the person's own words, applies at once through its catalog action with Undo, never as a reviewed row", async () => {

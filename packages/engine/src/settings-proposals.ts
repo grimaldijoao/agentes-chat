@@ -6,7 +6,6 @@ import {
   type Agent,
   archiveAgent,
   getAgent,
-  HANDLE_PATTERN,
   takenHandles,
   unarchiveAgent,
   updateAgent,
@@ -708,7 +707,12 @@ async function refusal(
       return typeof w.to === "boolean" ? null : "say whether it is archived (true) or brought back (false).";
     case "handle": {
       const handle = String(w.to ?? "");
-      if (!HANDLE_PATTERN.test(handle)) return "a handle is 2–32 lower-case letters, digits, - or _.";
+      try {
+        await validateAgentFields(db, orgId, { handle });
+      } catch (error) {
+        if (error instanceof ValidationError) return error.message;
+        throw error;
+      }
       return (await takenHandles(db, orgId, agent.id)).has(handle) ? `@${handle} is taken.` : null;
     }
     case "owner_role": {
