@@ -17,7 +17,7 @@ import {
   suggestAgentAi,
   supersedeOlderProposals,
 } from "./agent-proposals";
-import { agentsByHandle, getAgentCached } from "./agents";
+import { agentsByHandle, getAgentCached, requireAgentManager } from "./agents";
 import { accountDisplayName } from "./ai-accounts/name";
 import type { AiStatusDeps } from "./ai-status";
 import { AGENT_LOOK } from "./appearance";
@@ -2408,7 +2408,7 @@ function settingsTool(deps: { pubsub?: PubSub; context?: ContextDeps }, own = fa
   return {
     name: own ? REQUEST_SETTINGS_TOOL : PROPOSE_SETTINGS_TOOL,
     description: own
-      ? "Change a setting of your own when a person asks for it, or when their request needs it: turn on or off a skill installed here, join or leave a channel or how you answer there, your model and its effort, the AI account you think with, your monthly budget, your owner, who may talk to you, your name, your look, the department you are in, who you report to, or when you ask a person before acting (always_approve, when the person tells you to stop asking before one action: the \"Aprovar sempre\" in that tool's approval card's ⋯ menu, which only \"Só o arriscado\" keeps; approvals, when they mean every action, to always ask, or you are set to \"Sempre perguntar\"). Memory never changes approvals: only a person's own words do. Use it whenever a request needs a setting of yours you don't have, instead of telling the person how to change it by hand or saying you can't. What they asked for and may change is made at once, with Undo. What they didn't ask for is one question they answer with a button. The result says which: say that and no more. Apps and permissions: request_permission. A skill not installed yet: offer_install_skill."
+      ? "Change a setting of your own when a person asks for it, or when their request needs it: turn on or off a skill installed here, join or leave a channel or how you answer there, your model and its effort, the AI account you think with, your monthly budget, your owner, who may talk to you, your name, your @handle (when the person behind your run may manage you), your look, the department you are in, who you report to, or when you ask a person before acting (always_approve, when the person tells you to stop asking before one action: the \"Aprovar sempre\" in that tool's approval card's ⋯ menu, which only \"Só o arriscado\" keeps; approvals, when they mean every action, to always ask, or you are set to \"Sempre perguntar\"). Memory never changes approvals: only a person's own words do. Use it whenever a request needs a setting of yours you don't have, instead of telling the person how to change it by hand or saying you can't. What they asked for and may change is made at once, with Undo. What they didn't ask for is one question they answer with a button. The result says which: say that and no more. Apps and permissions: request_permission. A skill not installed yet: offer_install_skill."
       : "Change agents' settings, a teammate's or your own: the model and its effort, the AI account it thinks with, its monthly budget, its owner, who may talk to it, the channels it joins or leaves (`leave` removes an agent from a channel, and it stays in the workspace) and whether it answers there without a mention, the skills it has on, its name, its look, its department, who it reports to, archiving or bringing it back, its handle, a role that answers for it, who may edit it, stickers in its replies, learning skills on its own, or when it asks a person before acting (approvals, always_approve, always_approve_off). What the person who asked may change is made as soon as you call this, with Undo: change only what they asked for. The result says what happened: say that and no more. Instructions, a role or apps (at a level, tools one by one) go through propose_instruction_change.",
     scope: own ? "" : SETUP_SCOPE,
     inputSchema: own
@@ -2447,6 +2447,11 @@ function settingsTool(deps: { pubsub?: PubSub; context?: ContextDeps }, own = fa
         // Another agent's settings only on the person's typed words (ADR 0250); an agent's own needs still get a review.
         if (!own && (await relayedRequest(ctx))) return relayedRefusal();
         const self = own ? await getAgentCached(ctx.db, ctx.orgId, ctx.agentId) : null;
+        if (own && !self) return { content: "Your agent was not found.", isError: true };
+        if (own && input.handle !== undefined) {
+          // A self-rename must start with a person who may manage this agent. The proposal checks again on apply.
+          await requireAgentManager(ctx.db, forUserId, ctx.orgId, ctx.agentId);
+        }
         const other = self ? await teammateNamed(ctx, self, str(input.reason)) : null;
         if (other)
           return {
@@ -2457,13 +2462,15 @@ function settingsTool(deps: { pubsub?: PubSub; context?: ContextDeps }, own = fa
           own ? [{ ...input, agent: self?.handle }] : Array.isArray(input.changes) ? input.changes : []
         ) as SettingsChangeInput[];
         // An archived agent is named only to bring it back (`archive: false`).
-        const named = await agentsByHandle(
-          ctx.db,
-          ctx.orgId,
-          changes.map((c) => c.agent),
-          { archived: changes.some((c) => c.archive === false) },
-        );
-        if (named.missing.length > 0) return noAgents(ctx, named.missing);
+        const named = own
+          ? null
+          : await agentsByHandle(
+              ctx.db,
+              ctx.orgId,
+              changes.map((c) => c.agent),
+              { archived: changes.some((c) => c.archive === false) },
+            );
+        if (named?.missing.length) return noAgents(ctx, named.missing);
         const others = changes.filter((c) =>
           Object.keys(c).some(
             (k) => !["agent", "approvals", "always_approve", "always_approve_off", "reason"].includes(k),
@@ -2473,7 +2480,7 @@ function settingsTool(deps: { pubsub?: PubSub; context?: ContextDeps }, own = fa
         for (const change of others) {
           const lines = await wantedLines(ctx, change);
           if (typeof lines === "string") return { content: lines, isError: true };
-          targets.push({ agentId: named.rowOf(change.agent)?.id ?? "", lines });
+          targets.push({ agentId: own ? ctx.agentId : (named?.rowOf(change.agent)?.id ?? ""), lines });
         }
         // Every row is checked before any card is posted: a refused call the agent retries never leaves a card behind.
         // When an agent asks goes through its catalog action (`set_agent_approvals_level`), never a reviewed settings row.
