@@ -62,11 +62,15 @@ jobs:
           NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
         run: |
           head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.head.repo.full_name')
+          bots=''
           if [ "$head" = "$GITHUB_REPOSITORY" ]; then
-            echo 'bots=,agentes-chat-connector[bot],dependabot[bot],claude' >> "$GITHUB_OUTPUT"
-          else
-            echo 'bots=' >> "$GITHUB_OUTPUT"
+            bots=',agentes-chat-connector[bot],dependabot[bot],claude'
+            # This installation's bot is trusted only for branches in its own repository.
+            if [ "$GITHUB_REPOSITORY" = 'grimaldijoao/agentes-chat' ]; then
+              bots="$bots,agentes-jotape[bot]"
+            fi
           fi
+          printf 'bots=%s\n' "$bots" >> "$GITHUB_OUTPUT"
       - name: Ask for the CLA
         # v2.6.1
         uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08
