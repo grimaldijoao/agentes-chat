@@ -12368,7 +12368,8 @@
     "other": "Gambar lain",
     "remove": "Hapus foto",
     "notImage": "Pilih gambar (JPG, PNG, atau WebP).",
-    "tooBig": "Ukuran gambar lebih dari 8 MB."
+    "tooBig": "Ukuran gambar lebih dari 8 MB.",
+    "dimensions": "Pilih foto berukuran maksimal 4096 × 4096 piksel."
   },
   "portrait": {
     "ask": {

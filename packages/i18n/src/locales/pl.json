@@ -13755,7 +13755,8 @@
     "other": "Inny obraz",
     "remove": "Usuń zdjęcie",
     "notImage": "Wybierz obraz (JPG, PNG lub WebP).",
-    "tooBig": "Obraz ma ponad 8 MB."
+    "tooBig": "Obraz ma ponad 8 MB.",
+    "dimensions": "Wybierz zdjęcie o wymiarach do 4096 × 4096 pikseli."
   },
   "portrait": {
     "ask": {

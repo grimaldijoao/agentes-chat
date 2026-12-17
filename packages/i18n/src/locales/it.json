@@ -13328,7 +13328,8 @@
     "other": "Un'altra immagine",
     "remove": "Rimuovi foto",
     "notImage": "Scegli un'immagine (JPG, PNG o WebP).",
-    "tooBig": "L'immagine supera gli 8 MB."
+    "tooBig": "L'immagine supera gli 8 MB.",
+    "dimensions": "Scegli una foto di massimo 4096 × 4096 pixel."
   },
   "portrait": {
     "ask": {

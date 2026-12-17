@@ -12752,7 +12752,8 @@
     "other": "Başka bir görsel",
     "remove": "Fotoğrafı kaldır",
     "notImage": "Bir görsel seçin (JPG, PNG veya WebP).",
-    "tooBig": "Görsel 8 MB'tan büyük."
+    "tooBig": "Görsel 8 MB'tan büyük.",
+    "dimensions": "En fazla 4096 × 4096 piksel boyutunda bir fotoğraf seç."
   },
   "portrait": {
     "ask": {

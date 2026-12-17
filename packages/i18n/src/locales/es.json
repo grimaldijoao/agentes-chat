@@ -13226,7 +13226,8 @@
     "other": "Otra imagen",
     "remove": "Quitar foto",
     "notImage": "Elige una imagen (JPG, PNG o WebP).",
-    "tooBig": "La imagen pesa más de 8 MB."
+    "tooBig": "La imagen pesa más de 8 MB.",
+    "dimensions": "Elige una foto de hasta 4096 × 4096 píxeles."
   },
   "portrait": {
     "ask": {
