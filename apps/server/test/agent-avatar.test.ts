@@ -6,7 +6,7 @@ const teal = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMw6agEAA
 const gold = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4sCEQAASFAfIy16Y+AAAAAElFTkSuQmCC";
 
 test("agent editors can set, replace and remove a workspace-scoped photo", async () => {
-  const server = await createTestServer();
+  const server = await createTestServer({ env: { ALLOW_SIGNUP: "true" } });
   try {
     const owner = browser(server);
     await signUp(owner, "owner@example.com");

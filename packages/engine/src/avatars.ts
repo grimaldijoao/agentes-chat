@@ -4,7 +4,7 @@ import { and, type Database, eq, isNull, schema, sql } from "@agenteschat/db";
 import { isAccentHex } from "@agenteschat/tokens/accent";
 import { contrastOf } from "@agenteschat/ui/agent/engine";
 import { LIGHT_INK, LOGO_PLATES } from "@agenteschat/ui/org-logo";
-import { editsAgent, REACH_COLUMNS } from "./audience";
+import { ACCESS_COLUMNS, editsAgent } from "./audience";
 import { type AuditEntry, recordAudit } from "./audit";
 import { caches } from "./cache";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
@@ -399,7 +399,7 @@ export async function changeAgentAvatar(
   const editable = async (db: Database, lock = false) => {
     const membership = await requireActiveMembership(db, actorId, orgId);
     const query = db
-      .select({ avatarUrl: agents.avatarUrl, archivedAt: agents.archivedAt, ...REACH_COLUMNS })
+      .select({ avatarUrl: agents.avatarUrl, archivedAt: agents.archivedAt, ...ACCESS_COLUMNS })
       .from(agents)
       .where(row);
     const [agent] = await (lock ? query.for("update") : query);
