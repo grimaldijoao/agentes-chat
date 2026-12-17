@@ -13965,6 +13965,7 @@ export const en = {
     remove: "Remove photo",
     notImage: "Choose an image (JPG, PNG or WebP).",
     tooBig: "The image is over 8 MB.",
+    dimensions: "Choose a photo up to 4096 × 4096 pixels.",
   },
   /** The avatar builder: a person builds a pixel portrait of themselves instead of sending a photo. */
   portrait: {
