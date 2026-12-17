@@ -197,7 +197,7 @@ function StaticAgentAvatar({
     <Avatar
       kind="agent"
       state={resolvedState}
-      imageUrl={known?.avatarUrl ?? agent?.avatarUrl}
+      imageUrl={known ? known.avatarUrl : agent?.avatarUrl}
       appearance={appearance ?? lookOf(known ?? agent)}
       initials={dir.agentInitials(agentId)}
       presence={presence}

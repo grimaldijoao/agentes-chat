@@ -50,6 +50,7 @@ test("agent editors can set, replace and remove a workspace-scoped photo", async
     expect(saved.status).toBe(200);
     const { avatarUrl: first } = (await saved.json()) as { avatarUrl: string };
     expect(await list()).toMatchObject({ avatarUrl: first, appearance });
+    expect(await (await editor(path)).json()).toMatchObject({ avatarUrl: first, appearance });
     const file = await viewer(first);
     expect(file.status).toBe(200);
     expect(file.headers.get("content-type")).toBe("image/png");

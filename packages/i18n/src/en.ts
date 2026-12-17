@@ -13951,7 +13951,6 @@ export const en = {
     copied: "Code copied.",
   },
   photo: {
-    add: "Add photo",
     label: "Photo",
     change: "Change photo",
     title: "Profile photo",

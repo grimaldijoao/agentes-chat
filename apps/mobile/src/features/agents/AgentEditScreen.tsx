@@ -238,7 +238,7 @@ export function AgentEditScreen({ id }: { id: string }) {
         <GroupedList>
           <GroupedRow
             icon="photos"
-            label={agent.avatarUrl ? t("photo.change") : t("photo.add")}
+            label={agent.avatarUrl ? t("photo.change") : t("portrait.ask.photo")}
             disabled={photo.isPending}
             onPress={() => {
               if (!agent.avatarUrl) {

@@ -13743,7 +13743,6 @@ export const ptBR = {
     copied: "Código copiado.",
   },
   photo: {
-    add: "Adicionar foto",
     label: "Foto",
     change: "Trocar foto",
     title: "Foto do perfil",

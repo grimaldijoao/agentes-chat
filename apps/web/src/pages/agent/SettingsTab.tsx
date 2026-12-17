@@ -134,7 +134,7 @@ function AgentPhotoSettings() {
   return (
     <>
       <Button size="sm" onClick={() => setOpen(true)}>
-        {agent.avatarUrl ? t("photo.change") : t("photo.add")}
+        {agent.avatarUrl ? t("photo.change") : t("portrait.ask.photo")}
       </Button>
       <ImageCropDialog
         open={open}
