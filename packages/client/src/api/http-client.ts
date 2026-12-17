@@ -1070,6 +1070,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         ).groups,
     },
     agents: {
+      setAvatar: (orgId, agentId, input) =>
+        request(`${org(orgId)}/agents/${enc(agentId)}/avatar`, { method: "PUT", json: input }),
+      removeAvatar: (orgId, agentId) => request(`${org(orgId)}/agents/${enc(agentId)}/avatar`, { method: "DELETE" }),
       list: async (orgId) => (await request<{ agents: Agent[] }>(`${org(orgId)}/agents`)).agents,
       planUsage: (orgId, agentId) => request<AgentPlanUsage>(`${org(orgId)}/agents/${enc(agentId)}/usage`),
       performance: (orgId, agentId) => request<AgentPerformance>(`${org(orgId)}/agents/${enc(agentId)}/performance`),

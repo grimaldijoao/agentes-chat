@@ -978,6 +978,12 @@ export interface ApiClient {
   };
   agents: {
     list(orgId: string): Promise<Agent[]>;
+    setAvatar(
+      orgId: string,
+      agentId: string,
+      input: { imageBase64: string; contentType: string },
+    ): Promise<{ avatarUrl: string | null }>;
+    removeAvatar(orgId: string, agentId: string): Promise<void>;
     /** Its month by account and day, and the account it thinks with now (ADR 0063). */
     planUsage(orgId: string, agentId: string): Promise<AgentPlanUsage>;
     /** Its last seven days against its usual week (its owner or an admin). */

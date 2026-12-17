@@ -3279,6 +3279,16 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
     },
     agents: {
+      setAvatar: async (_orgId, agentId, input) => {
+        const agent = state.agents.find((a) => a.id === agentId);
+        const avatarUrl = `data:${input.contentType};base64,${input.imageBase64}`;
+        if (agent) agent.avatarUrl = avatarUrl;
+        return { avatarUrl };
+      },
+      removeAvatar: async (_orgId, agentId) => {
+        const agent = state.agents.find((a) => a.id === agentId);
+        if (agent) agent.avatarUrl = null;
+      },
       performance: async () => ({
         week: {
           runs: 23,

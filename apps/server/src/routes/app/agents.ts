@@ -3,6 +3,7 @@ import {
   type Agent as AgentRow,
   type AudienceInput,
   adjustTeamAgent,
+  agentAvatarFile,
   agentBrainLines,
   agentBudgetsThisMonth,
   agentRights,
@@ -20,6 +21,7 @@ import {
   cancelUsageQueue,
   canTalkTo,
   canViewCost,
+  changeAgentAvatar,
   checkCredential,
   checkEndpoint,
   closeSetup,
@@ -93,6 +95,7 @@ import {
 import { contextWindowOf, nanoUsdToUsd, pricesAt, usdToNanoUsd } from "@agenteschat/providers";
 import { learnedPlanModels } from "@agenteschat/providers/plans";
 import { createRoute, z } from "@hono/zod-openapi";
+import { imageFile } from "../../http/image-file";
 import {
   type AppDeps,
   aiStatusDeps,
@@ -1026,6 +1029,7 @@ export function agentRoutes(deps: AppDeps) {
     handle: z.string(),
     role: z.string(),
     appearance: AgentAppearance.nullable(),
+    avatarUrl: z.string().nullable(),
     ownerUserId: z.string().nullable(),
     ownerRoleId: z.uuid().nullable().openapi({ description: "A role that answers for it instead of a person." }),
     reportsToAgentId: z.uuid().nullable().openapi({ description: "Responde a: the agent it reports to, if any." }),
@@ -1540,6 +1544,57 @@ export function agentRoutes(deps: AppDeps) {
   });
 
   const AgentParams = OrgParams.extend({ agentId: z.uuid() });
+  const avatarDeps = { db, blobs: adapters.platformBlobs, pubsub: adapters.pubsub };
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/agents/{agentId}/avatar",
+      tags,
+      security,
+      summary: "Set an agent's photo (JPEG, PNG or WebP up to 2 MB)",
+      request: {
+        params: AgentParams,
+        body: body(
+          z.object({
+            imageBase64: z.string().min(1).max(3_000_000),
+            contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+          }),
+        ),
+      },
+      responses: { 200: json(z.object({ avatarUrl: z.string().nullable() })), ...errors },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      return c.json(await changeAgentAvatar(avatarDeps, c.get("user").id, orgId, agentId, c.req.valid("json")), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "delete",
+      path: "/organizations/{orgId}/agents/{agentId}/avatar",
+      tags,
+      security,
+      summary: "Remove an agent's photo",
+      request: { params: AgentParams },
+      responses: { 204: noContent[204], ...errors },
+    }),
+    async (c) => {
+      const { orgId, agentId } = c.req.valid("param");
+      await changeAgentAvatar(avatarDeps, c.get("user").id, orgId, agentId, null);
+      return c.body(null, 204);
+    },
+  );
+  app.get("/agent-avatars/:orgId/:agentId/:file", requireSession(deps.auth), async (c) => {
+    const { orgId, agentId, file } = c.req.param();
+    const parsed = AgentParams.safeParse({ orgId, agentId });
+    if (!parsed.success) throw new NotFoundError();
+    const params = parsed.data;
+    return imageFile(await agentAvatarFile(avatarDeps, c.get("user").id, params.orgId, params.agentId, file), {
+      "cache-control": "private, no-store",
+      "cross-origin-resource-policy": "same-origin",
+    });
+  });
 
   const UsageQueueRow = z.object({
     runId: z.uuid(),

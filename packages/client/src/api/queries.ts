@@ -1692,6 +1692,22 @@ function agentChanged(qc: QueryClient, orgId: string, agentId: string) {
   void qc.invalidateQueries({ queryKey: keys.usageReport(orgId) });
 }
 
+/** The profile editor saves the photo immediately, independently of the look draft. */
+export function useAgentAvatarMutation(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (image: { imageBase64: string; contentType: string } | null) => {
+      if (image) await api.agents.setAvatar(orgId, agentId, image);
+      else await api.agents.removeAvatar(orgId, agentId);
+    },
+    onSuccess: () => {
+      agentChanged(qc, orgId, agentId);
+      void qc.invalidateQueries({ queryKey: keys.team(orgId) });
+    },
+  });
+}
+
 /**
  * What a save changes on the cached agent, for its pickers and switches (its model, owner, who talks to it and edits
  * it, its look, brakes and approvals). Typed words wait for the answer, so a refusal never takes them from their field:

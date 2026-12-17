@@ -16,7 +16,7 @@ type AgentAvatarProps = Omit<AvatarProps, "kind" | "running" | "state" | "appear
   /** A real agent: its look from the directory, its live state from the run store. */
   agentId?: string;
   /** An agent object at hand (an onboarding preset, the customizer's draft). */
-  agent?: { id?: string; appearance?: unknown } | null;
+  agent?: { id?: string; appearance?: unknown; avatarUrl?: string | null } | null;
   /** Overrides the look (the customizer's preview and choices). */
   appearance?: AgentAppearance;
   channelId?: string;
@@ -47,6 +47,7 @@ export function AgentAvatar(props: AgentAvatarProps) {
   return (
     <Avatar
       kind="agent"
+      imageUrl={agent?.avatarUrl}
       appearance={appearance ?? lookOf(agent)}
       state={state ?? (running ? "thinking" : undefined)}
       presence={given}
@@ -196,6 +197,7 @@ function StaticAgentAvatar({
     <Avatar
       kind="agent"
       state={resolvedState}
+      imageUrl={known?.avatarUrl ?? agent?.avatarUrl}
       appearance={appearance ?? lookOf(known ?? agent)}
       initials={dir.agentInitials(agentId)}
       presence={presence}

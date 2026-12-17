@@ -601,6 +601,7 @@ export const FormerAgent = z
     name: z.string(),
     role: z.string(),
     appearance: AgentAppearance.nullable(),
+    avatarUrl: z.string().nullable(),
     deleted: z.boolean().openapi({ description: "Deleted for good; false: archived (an admin may still delete it)." }),
     canManage: z.boolean().optional().openapi({
       description:
@@ -701,6 +702,7 @@ export const Agent = z
       description:
         "Whether the current person's lists and pickers name it: every agent with `view_all_agents` or `manage_agents`, but a private one (it answers only its owner) only for who sees how it works (`seesDetails`). False: it stays out of every list; its messages and its public card still show. Absent (older servers): true.",
     }),
+    avatarUrl: z.string().nullable(),
     appearance: AgentAppearance.nullable().openapi({ description: "Its look; null = the default." }),
     mediaReplies: z.boolean().openapi({
       description:

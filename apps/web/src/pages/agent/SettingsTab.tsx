@@ -1,5 +1,6 @@
 import {
   type AgentAudience,
+  useAgentAvatarMutation,
   useAgentDetail,
   useAgentGroups,
   useModels,
@@ -8,7 +9,7 @@ import {
 } from "@agenteschat/client";
 import { groupOf, NO_GROUP } from "@agenteschat/client/lib/agent-groups";
 import { ownerPatchOf, roleOfOwnerValue } from "@agenteschat/client/lib/agent-owner";
-import { audienceSummary, editorsSummary } from "@agenteschat/client/lib/audience";
+import { audienceSummary, editorsSummary, editsAgent } from "@agenteschat/client/lib/audience";
 import { engineOfBrain } from "@agenteschat/client/lib/brain";
 import { modelUnpriced } from "@agenteschat/client/lib/endpoints";
 import { formatMonth, formatPercent, formatTokensShort, formatUsd } from "@agenteschat/client/lib/format";
@@ -32,7 +33,7 @@ import {
   useCentreCurrent,
   useScrollSides,
 } from "@agenteschat/ui";
-import { type CSSProperties, type ReactNode, useRef } from "react";
+import { type CSSProperties, type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { VoiceCallsCard } from "@/calls/VoiceCallsCard";
 import { AudienceChoice, EditorsChoice } from "@/components/AgentAudience";
@@ -51,6 +52,7 @@ import {
 import { AgentSecretsList } from "@/components/AgentSecrets";
 import { LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { ImageCropDialog } from "@/components/ProfilePhoto";
 import { agentLightGround } from "@/components/Sky";
 import { ReportsList, ReportsToField } from "@/components/team/ReportsTo";
 import { useComputerEdition } from "@/components/WorkspaceComputer";
@@ -120,6 +122,34 @@ function Section({
       />
       {children}
     </Card>
+  );
+}
+
+function AgentPhotoSettings() {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const { agent } = useAgentEdit();
+  const [open, setOpen] = useState(false);
+  const photo = useAgentAvatarMutation(org.id, agent.id);
+  return (
+    <>
+      <Button size="sm" onClick={() => setOpen(true)}>
+        {agent.avatarUrl ? t("photo.change") : t("photo.add")}
+      </Button>
+      <ImageCropDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={t("photo.title")}
+        help={t("photo.help")}
+        placeholder={<AgentAvatar agentId={agent.id} size="lg" name={agent.name} />}
+        hasImage={Boolean(agent.avatarUrl)}
+        removeLabel={t("photo.remove")}
+        save={(image) => photo.mutateAsync(image)}
+        remove={() => photo.mutateAsync(null)}
+        onSaved={() => setOpen(false)}
+        onRemoved={() => setOpen(false)}
+      />
+    </>
   );
 }
 
@@ -322,11 +352,13 @@ export function SettingsTab({
                     framed={false}
                     ground={agentLightGround(look.color)}
                     name={draft.name || agent.name}
+                    imageUrl={agent.avatarUrl}
                     appearance={look}
                   />
                 </span>
                 <div className="agp-id__fields">
                   <IdentityCard />
+                  {editsAgent(agent) && <AgentPhotoSettings />}
                 </div>
               </div>
               {/* Under the face and its two lines, the card's width theirs (a face never owns a column beside them). */}

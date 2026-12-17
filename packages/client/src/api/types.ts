@@ -1105,6 +1105,7 @@ export interface ForeignMailbox {
 }
 
 export interface Agent {
+  avatarUrl?: string | null;
   id: string;
   name: string;
   handle: string;
@@ -1281,6 +1282,7 @@ export interface ArchiveHandover {
 
 /** An agent no longer in the team (archived or deleted): what its messages and reports still show. */
 export interface FormerAgent {
+  avatarUrl?: string | null;
   id: string;
   name: string;
   role: string;
@@ -1325,6 +1327,7 @@ export interface AgentGroupPatch {
 
 /** An agent on the team screen: what it can do. What it does comes from its instructions (`Agent`). */
 export interface TeamAgent {
+  avatarUrl?: string | null;
   id: string;
   name: string;
   handle: string;
@@ -3634,6 +3637,7 @@ export interface AgentChannel {
 }
 
 export interface AgentDetail {
+  avatarUrl?: string | null;
   id: string;
   name: string;
   handle: string;
