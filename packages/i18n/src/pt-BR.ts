@@ -13757,6 +13757,7 @@ export const ptBR = {
     remove: "Remover foto",
     notImage: "Escolha uma imagem (JPG, PNG ou WebP).",
     tooBig: "A imagem passa de 8 MB.",
+    dimensions: "Escolha uma foto de até 4096 × 4096 pixels.",
   },
   /** The avatar builder: a person builds a pixel portrait of themselves instead of sending a photo. */
   portrait: {

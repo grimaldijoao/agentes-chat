@@ -10,10 +10,12 @@ import {
 } from "@agenteschat/ui/agent/engine";
 import { avatarSkyCell, avatarSkyCells, avatarSkyTones } from "@agenteschat/ui/sky/avatar";
 import { Canvas, createPicture, ImageFormat, Picture, Skia, type SkPicture } from "@shopify/react-native-skia";
+import { Image } from "expo-image";
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PixelRatio, StyleSheet, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
+import { usePersonPhoto } from "@/features/shared/photo";
 import { hasNativeAvatar, StaticAvatarView, storeNativeAvatar } from "@/lib/app-perf";
 import { useReducedMotion, useTheme } from "@/ui/theme";
 import { frameClock } from "./clock";
@@ -465,9 +467,34 @@ function LiveAgentAvatar({
   );
 }
 
-function AgentAvatarView(props: AgentAvatarProps) {
+function DrawnAgentAvatar(props: AgentAvatarProps) {
   if (props.live === false) return <StaticAgentAvatar {...props} />;
   return <LiveAgentAvatar {...props} />;
+}
+
+function AgentPhotoAvatar(props: AgentAvatarProps) {
+  const photo = usePersonPhoto(props.agent.avatarUrl);
+  const [failed, setFailed] = useState(false);
+  if (!photo || failed) return <DrawnAgentAvatar {...props} />;
+  return (
+    <Image
+      source={photo}
+      style={{ width: props.size, height: props.size, borderRadius: props.radius ?? props.size * 0.3 }}
+      cachePolicy="none"
+      contentFit="cover"
+      accessibilityRole="image"
+      accessibilityLabel={props.name}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+function AgentAvatarView(props: AgentAvatarProps) {
+  return props.agent.avatarUrl ? (
+    <AgentPhotoAvatar key={props.agent.avatarUrl} {...props} />
+  ) : (
+    <DrawnAgentAvatar {...props} />
+  );
 }
 
 /**
@@ -489,6 +516,7 @@ export const AgentAvatar = memo(
     a.bodyless === b.bodyless &&
     a.radius === b.radius &&
     a.ground === b.ground &&
+    a.agent.avatarUrl === b.agent.avatarUrl &&
     a.agent.color === b.agent.color &&
     a.agent.eyes === b.agent.eyes &&
     a.agent.accessory === b.agent.accessory &&

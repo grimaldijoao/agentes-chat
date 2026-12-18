@@ -1,4 +1,12 @@
-import { createContext, type HTMLAttributes, type ReactNode, useContext, useLayoutEffect, useRef } from "react";
+import {
+  createContext,
+  type HTMLAttributes,
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Expression } from "../agent/engine.js";
 import { addLiveAgent, drawLive, type LiveAgent, wakeLiveAgents } from "../agent/live";
 import { cx } from "../cx";
@@ -195,6 +203,8 @@ export function Avatar({
   const tile = kind === "agent" && stacked ? false : (framed ?? (size !== "xs" && size !== "xl"));
   const a11y = labelled ? ({ role: "img", "aria-label": name } as const) : ({ "aria-hidden": true } as const);
   const agent = kind === "agent";
+  const [failedPhoto, setFailedPhoto] = useState<string>();
+  const photo = agent && imageUrl && failedPhoto !== imageUrl ? imageUrl : null;
   const mood: AgentState = state ?? (running ? "thinking" : "idle");
   const working = agent && (mood === "thinking" || mood === "writing");
   // A photo that is a drawn portrait (ADR 0166) is drawn here from its recipe, crisp at this size.
@@ -223,7 +233,16 @@ export function Avatar({
       {...rest}
     >
       {working && <AgentAura color={appearance?.color} />}
-      {agent ? (
+      {photo ? (
+        <img
+          className="ac-avatar__agent-photo"
+          src={photo}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailedPhoto(photo)}
+        />
+      ) : agent ? (
         <AgentBody
           appearance={appearance}
           state={mood}

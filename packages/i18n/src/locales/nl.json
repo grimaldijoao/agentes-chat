@@ -12888,7 +12888,8 @@
     "other": "Andere afbeelding",
     "remove": "Foto verwijderen",
     "notImage": "Kies een afbeelding (JPG, PNG of WebP).",
-    "tooBig": "De afbeelding is groter dan 8 MB."
+    "tooBig": "De afbeelding is groter dan 8 MB.",
+    "dimensions": "Kies een foto van maximaal 4096 × 4096 pixels."
   },
   "portrait": {
     "ask": {

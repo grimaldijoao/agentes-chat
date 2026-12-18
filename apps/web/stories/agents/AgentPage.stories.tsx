@@ -105,6 +105,21 @@ export const SettingsHeadset: StoryObj = screen(page("?tab=settings"), {
   },
 });
 
+/** A synthetic photo replaces the drawn look on both the profile and settings. */
+export const SettingsPhoto: StoryObj = screen(page("?tab=settings"), {
+  state: (state) => {
+    const ada = state.agents.find((agent) => agent.id === ADA_ID);
+    if (ada) {
+      ada.avatarUrl =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMw6agEAAIpATaXaP1eAAAAAElFTkSuQmCC";
+    }
+    return state;
+  },
+  play: async () => {
+    await expect(await body().findByRole("button", { name: "Change photo" })).toBeVisible();
+  },
+});
+
 export const SettingsBudget: StoryObj = screen(page("?tab=settings&sec=budget"));
 export const SettingsOwner: StoryObj = screen(page("?tab=settings&sec=owner"));
 export const SettingsAudience: StoryObj = screen(page("?tab=settings&sec=audience"));

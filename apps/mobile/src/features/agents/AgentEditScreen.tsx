@@ -1,4 +1,4 @@
-import { useUpdateAgent } from "@agenteschat/client";
+import { useAgentAvatarMutation, useUpdateAgent } from "@agenteschat/client";
 import {
   agentsReach,
   audienceModeKey,
@@ -15,6 +15,7 @@ import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { cleanHandle, handleAfterRename, handleProblemText, takenHandles } from "@agenteschat/client/lib/new-agent";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
+import * as ImagePicker from "expo-image-picker";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, View } from "react-native";
@@ -34,9 +35,10 @@ import {
 import { router } from "@/ui/navigation";
 import { MessageText } from "../chat/MessageText";
 import { useWidenAsk } from "../chat/ReachLines";
+import { PHOTO_MAX_BASE64, photoContentType } from "../me/logic";
 import { useFailed } from "../routines/hooks";
 import { usePersonalView } from "../settings/hooks";
-import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { chooseAction, Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { useColors, useDirectory, useOrgId, useOwnsAgent } from "../shared/hooks";
 import { FocusLive, successHaptic } from "../shared/parts";
 import { overLimit, TextArea } from "../shared/TextArea";
@@ -73,7 +75,9 @@ export function AgentEditScreen({ id }: { id: string }) {
   const dir = useDirectory();
   const org = useOrg().org;
   const agent = dir.agentById.get(id);
-  const update = useUpdateAgent(useOrgId(), id);
+  const orgId = useOrgId();
+  const update = useUpdateAgent(orgId, id);
+  const photo = useAgentAvatarMutation(orgId, id);
   const ask = useWidenAsk(agent);
   // Who manages this agent (the server's `canManage`: "Editar qualquer agente" where it reaches).
   const admin = managesAgent(agent);
@@ -168,6 +172,33 @@ export function AgentEditScreen({ id }: { id: string }) {
       onError: failed,
     });
   };
+  const selectPhoto = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.5,
+        base64: true,
+      });
+      const image = result.canceled ? undefined : result.assets[0];
+      if (!image?.base64) return;
+      if (image.base64.length > PHOTO_MAX_BASE64) {
+        toast({ title: t("mobile.me.account.photoTooBig"), icon: "x" });
+        return;
+      }
+      photo.mutate(
+        {
+          imageBase64: image.base64,
+          contentType: photoContentType(image.mimeType, image.fileName, image.base64),
+        },
+        { onError: failed, onSuccess: successHaptic },
+      );
+    } catch {
+      toast({ title: t("mobile.me.account.photoFailed"), icon: "x" });
+    }
+  };
+
   const field = [styles.field, fieldText("body"), { color: c.ink }];
   // What only an admin changes, read where its field would be.
   const readOnly = (label: string, value: string) => (
@@ -199,9 +230,42 @@ export function AgentEditScreen({ id }: { id: string }) {
       <FocusLive>
         <View style={styles.hero}>
           {/* Its handle is in its field below: said once. */}
-          <AgentAvatar agent={{ ...draft.look, id }} size={96} name={draft.name} />
+          <AgentAvatar agent={{ ...draft.look, id, avatarUrl: agent.avatarUrl ?? null }} size={96} name={draft.name} />
         </View>
       </FocusLive>
+
+      {editsAgent(agent) && (
+        <GroupedList>
+          <GroupedRow
+            icon="photos"
+            label={agent.avatarUrl ? t("photo.change") : t("portrait.ask.photo")}
+            disabled={photo.isPending}
+            onPress={() => {
+              if (!agent.avatarUrl) {
+                void selectPhoto();
+                return;
+              }
+              chooseAction(
+                t("photo.title"),
+                [
+                  { icon: "photos", label: t("mobile.me.account.fromLibrary"), onPress: () => void selectPhoto() },
+                  {
+                    icon: "x",
+                    label: t("photo.remove"),
+                    destructive: true,
+                    onPress: () =>
+                      photo.mutate(null, {
+                        onError: failed,
+                        onSuccess: successHaptic,
+                      }),
+                  },
+                ],
+                t("common.cancel"),
+              );
+            }}
+          />
+        </GroupedList>
+      )}
 
       {fields.has("name") ? (
         <>

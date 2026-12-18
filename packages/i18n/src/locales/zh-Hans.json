@@ -12383,7 +12383,8 @@
     "other": "换一张图片",
     "remove": "移除照片",
     "notImage": "请选择图片（JPG、PNG 或 WebP）。",
-    "tooBig": "图片超过 8 MB。"
+    "tooBig": "图片超过 8 MB。",
+    "dimensions": "请选择尺寸不超过 4096 × 4096 像素的照片。"
   },
   "portrait": {
     "ask": {

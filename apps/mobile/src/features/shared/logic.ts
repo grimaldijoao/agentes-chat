@@ -30,6 +30,7 @@ export const AGENT_ACCESSORIES = [
 export type AgentAccessory = (typeof AGENT_ACCESSORIES)[number];
 
 export interface AgentLook {
+  avatarUrl?: string | null;
   color: AgentColor;
   eyes: AgentEyes;
   accessory?: AgentAccessory;
@@ -43,11 +44,12 @@ export const colorOf = (v: unknown): AgentColor | undefined =>
   pick(AGENT_COLORS, v) ?? (isHexColor(v) ? (v.toLowerCase() as AgentColor) : undefined);
 
 /** The look the engine draws: only known values (the backend's allow-list), else the default agent. */
-export function agentLook(agent: { appearance?: unknown } | null | undefined): AgentLook {
+export function agentLook(agent: { appearance?: unknown; avatarUrl?: string | null } | null | undefined): AgentLook {
   const raw = agent?.appearance;
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const accessory = pick(AGENT_ACCESSORIES, o.accessory);
   return {
+    ...(agent?.avatarUrl ? { avatarUrl: agent.avatarUrl } : {}),
     color: colorOf(o.color) ?? "sky",
     eyes: pick(AGENT_EYES, o.eyes) ?? "round",
     ...(accessory && accessory !== "none" ? { accessory } : {}),

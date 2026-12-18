@@ -2,6 +2,7 @@ import type { AgentColorName, EyeStyle } from "@agenteschat/ui/agent/engine";
 
 /** What the engine needs to draw an agent. */
 export interface AgentLookInput {
+  avatarUrl?: string | null;
   color: AgentColorName;
   eyes: EyeStyle;
   /** An accessory name from the engine (`hat`, `cap`, …); "none" or unknown draws nothing. */

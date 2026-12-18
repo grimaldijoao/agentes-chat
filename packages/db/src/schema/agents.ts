@@ -216,6 +216,7 @@ export const agents = pgTable(
      */
     mergeRepos: jsonb().$type<string[]>().notNull().default([]),
     /** Its look in the app (color, eyes, accessory from a fixed allow-list). Null = the default look. */
+    avatarUrl: text(),
     appearance: jsonb().$type<{ color: string; eyes: string; accessory: string }>(),
     /**
      * The setup checklist at the top of its chat (ADR 0155 §2): the ready-made role it started from (null: from

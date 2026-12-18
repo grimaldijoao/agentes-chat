@@ -210,6 +210,8 @@ const LODI_APP_ONLY: Record<string, string> = {
   "PUT /api/app/me/work-area": SCREEN_STATE,
   "PUT /me/activity": SCREEN_STATE,
   "PUT /me/agent-style": SCREEN_STATE,
+  "PUT /agents/:agentId/avatar": UPLOAD,
+  "DELETE /agents/:agentId/avatar": "the person removes the photo they manage in agent settings",
   "PUT /me/avatar": UPLOAD,
   "DELETE /me/avatar": SCREEN_STATE,
   "PUT /me/chat": SCREEN_STATE,

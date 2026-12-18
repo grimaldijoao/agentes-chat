@@ -1,18 +1,20 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { BlobStore, PubSub } from "@agenteschat/adapters";
-import { and, type Database, eq, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, isNull, schema, sql } from "@agenteschat/db";
 import { isAccentHex } from "@agenteschat/tokens/accent";
 import { contrastOf } from "@agenteschat/ui/agent/engine";
 import { LIGHT_INK, LOGO_PLATES } from "@agenteschat/ui/org-logo";
+import { ACCESS_COLUMNS, editsAgent } from "./audience";
 import { type AuditEntry, recordAudit } from "./audit";
 import { caches } from "./cache";
-import { NotFoundError, ValidationError } from "./errors";
-import { publishOrgEvent } from "./events";
+import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
+import { publishAgentsChanged, publishOrgEvent } from "./events";
+import { imageSize } from "./image-size";
 import { publishMachineAgentsChanged } from "./machines";
 import { decodePng } from "./office/pdf-images";
-import { getMembership, invitedOrgId, requirePermission } from "./organizations";
+import { getMembership, invitedOrgId, requireActiveMembership, requirePermission } from "./organizations";
 
-const { users, organizationMembers, organizations } = schema;
+const { agents, users, organizationMembers, organizations } = schema;
 
 export const AVATAR_LIMITS = { maxBytes: 2 * 1024 * 1024 };
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -375,4 +377,94 @@ export async function invitationLogoFile(deps: { db: Database; blobs: BlobStore 
   const logo = orgId ? await currentOrgLogo(deps, orgId) : null;
   if (!logo || logo.file !== file) throw new NotFoundError("Not found");
   return logo;
+}
+
+const agentAvatarPath = (orgId: string, agentId: string) => `agent-avatars/${orgId}/${agentId}/`;
+const agentAvatarKey = (orgId: string, agentId: string) => `orgs/${orgId}/agent-avatars/${agentId}/`;
+const agentAvatarFileName = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
+const agentAvatarRow = (orgId: string, agentId: string) =>
+  and(eq(agents.orgId, orgId), eq(agents.id, agentId), isNull(agents.deletedAt));
+
+/** The settings photo is independent of the agent's configured look. Each upload owns a unique blob. */
+export async function changeAgentAvatar(
+  deps: { db: Database; blobs: BlobStore; pubsub?: PubSub },
+  actorId: string,
+  orgId: string,
+  agentId: string,
+  input: { imageBase64: string; contentType: string } | null,
+) {
+  const route = `/api/app/${agentAvatarPath(orgId, agentId)}`;
+  const prefix = agentAvatarKey(orgId, agentId);
+  const row = agentAvatarRow(orgId, agentId);
+  const editable = async (db: Database, lock = false) => {
+    const membership = await requireActiveMembership(db, actorId, orgId);
+    const query = db
+      .select({ avatarUrl: agents.avatarUrl, archivedAt: agents.archivedAt, ...ACCESS_COLUMNS })
+      .from(agents)
+      .where(row);
+    const [agent] = await (lock ? query.for("update") : query);
+    if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
+    if (!editsAgent(agent, actorId, membership)) throw new ForbiddenError();
+    return agent;
+  };
+  const file = input ? `${randomUUID()}.${TYPES[input.contentType]}` : null;
+  const avatarUrl = file ? route + file : null;
+  if (input && file) {
+    await editable(deps.db);
+    const image = readImage(input, "avatar");
+    const size = imageSize(image.body);
+    if (!size || size.width > 4096 || size.height > 4096)
+      throw new ValidationError("Use a photo up to 4096 × 4096 pixels", "avatar.dimensions");
+    // The platform store can itself use Postgres. Write outside the agent's transaction so it can use the pool.
+    await deps.blobs.put(prefix + file, image.body, { contentType: image.type });
+  }
+  const previous = await deps.db
+    .transaction(async (raw) => {
+      const tx = raw as unknown as Database;
+      const agent = await editable(tx, true);
+      if (agent.avatarUrl === avatarUrl) return agent.avatarUrl;
+      await tx.update(agents).set({ avatarUrl, updatedAt: new Date() }).where(row);
+      await recordAudit(tx, {
+        orgId,
+        actor: { type: "person", id: actorId },
+        action: "agent.updated",
+        target: { type: "agent", id: agentId },
+        details: { changed: ["avatar"] },
+      });
+      return agent.avatarUrl;
+    })
+    .catch(async (error: unknown) => {
+      // A refused edit may have raced an archive or a permissions change.
+      if (file && (error instanceof ForbiddenError || error instanceof NotFoundError))
+        await deps.blobs.delete(prefix + file).catch(() => undefined);
+      throw error;
+    });
+  caches.agents.delete(`${orgId}:${agentId}`);
+  caches.agents.delete(`${orgId}:team`);
+  caches.agents.delete(`${orgId}:archived`);
+  caches.channelMembers.deletePrefix(`${orgId}:`);
+  const oldFile = previous?.slice(route.length);
+  if (previous?.startsWith(route) && oldFile && agentAvatarFileName.test(oldFile))
+    await deps.blobs.delete(prefix + oldFile).catch(() => undefined);
+  await publishAgentsChanged(deps.pubsub, orgId);
+  return { avatarUrl };
+}
+
+export async function agentAvatarFile(
+  deps: { db: Database; blobs: BlobStore },
+  viewerId: string,
+  orgId: string,
+  agentId: string,
+  file: string,
+) {
+  if (!agentAvatarFileName.test(file) || !(await getMembership(deps.db, viewerId, orgId)))
+    throw new NotFoundError("Not found");
+  const [agent] = await deps.db
+    .select({ avatarUrl: agents.avatarUrl })
+    .from(agents)
+    .where(agentAvatarRow(orgId, agentId));
+  if (agent?.avatarUrl !== `/api/app/${agentAvatarPath(orgId, agentId)}${file}`) throw new NotFoundError("Not found");
+  const object = await deps.blobs.get(agentAvatarKey(orgId, agentId) + file);
+  if (!object) throw new NotFoundError("Not found");
+  return object;
 }

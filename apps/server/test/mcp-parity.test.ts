@@ -438,6 +438,8 @@ const APP_ONLY: Record<string, string> = {
   "DELETE /apps/:grantId": APPS_AND_TOKENS,
   "POST /tokens": APPS_AND_TOKENS,
   "DELETE /tokens/:grantId": APPS_AND_TOKENS,
+  "PUT /agents/:agentId/avatar": "takes the photo the person chooses from their device",
+  "DELETE /agents/:agentId/avatar": "the person removes the photo they manage in agent settings",
   // AT_THE_DEVICE
   "POST /agents/:agentId/browser/takeover": AT_THE_DEVICE,
   "POST /agents/:agentId/desktop/takeover": AT_THE_DEVICE,

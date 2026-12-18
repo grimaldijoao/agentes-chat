@@ -421,6 +421,7 @@ const AgentDetail = z
       .nullable()
       .openapi({ description: "When its last run started, for who sees its details or facts." }),
     appearance: AgentAppearance.nullable(),
+    avatarUrl: z.string().nullable(),
     mediaReplies: z.boolean().openapi({
       description:
         "It may send a sticker or a GIF (ADR 0091): when someone asks for one, and after a light reply as often as the workspace's `agentMedia` allows.",
@@ -1749,6 +1750,7 @@ export function managementRoutes(deps: AppDeps) {
           seesDetails,
           factsOnly,
           appearance: v.appearance,
+          avatarUrl: v.avatarUrl,
           mediaReplies: v.mediaReplies,
           voiceId: v.voiceId,
           callLook: v.callLook,
