@@ -1,6 +1,6 @@
 # Docker images from main
 
-The `Docker from main` workflow builds the app on GitHub's runner after each push to `main` in this fork. It publishes a commit-tagged image to GitHub Container Registry and records its digest in the build summary.
+The `Docker from main` workflow builds the app on GitHub's runner after each push to `main` in this fork. If a commit has no run, open **Actions → Docker from main → Run workflow** and select `main`. It publishes a commit-tagged image to GitHub Container Registry and records its digest in the build summary.
 
 Before enabling the production job:
 

@@ -3,12 +3,13 @@ name: Docker from main
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions: {}
 
 jobs:
   build:
-    if: github.repository == 'grimaldijoao/agentes-chat'
+    if: github.repository == 'grimaldijoao/agentes-chat' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

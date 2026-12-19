@@ -604,7 +604,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
     {
       name: READ_CONVERSATION_TOOL,
       description:
-        "Read messages with who wrote them, where and their links: one message (`message`: its id or link) with those around it, or a channel's (`channel`: its name) or a thread's, the latest or `around` a time. Without them: this conversation.",
+        "Read messages with who wrote them, where and their links: one message (`message`: its id or link) with those around it, or a channel's (`channel`: its name or ID) or a thread's, the latest or `around` a time. Without them: this conversation.",
       scope: "context:read",
       inputSchema: {
         type: "object",
@@ -651,7 +651,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             .where(
               and(
                 eq(schema.channels.orgId, ctx.orgId),
-                eq(schema.channels.name, name),
+                UUID.test(name) ? eq(schema.channels.id, name) : sql`lower(${schema.channels.name}) = ${name}`,
                 eq(schema.channels.kind, "channel"),
               ),
             );
